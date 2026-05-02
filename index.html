@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>HabitFlow</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0e0e10;
+    --surface: #18181c;
+    --surface2: #222228;
+    --border: #2e2e38;
+    --accent: #c8f060;
+    --accent2: #5b6af8;
+    --text: #f0f0f2;
+    --muted: #6b6b7a;
+    --danger: #ff5b5b;
+    --radius: 16px;
+    --radius-sm: 10px;
+    --sidebar-w: 260px;
+    --header-h: 60px;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { font-family:'DM Sans',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; overflow-x:hidden; }
+
+  /* LANG */
+  .lang-row { display:flex; background:var(--surface2); border:1px solid var(--border); border-radius:8px; overflow:hidden; }
+  .lang-btn { padding:5px 11px; font-size:12px; font-weight:600; border:none; background:transparent; color:var(--muted); cursor:pointer; font-family:'DM Sans',sans-serif; transition:all .15s; }
+  .lang-btn.active { background:var(--accent); color:#0e0e10; }
+
+  /* AUTH */
+  #auth-page { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px; position:relative; background:radial-gradient(ellipse 80% 60% at 50% -10%,rgba(91,106,248,.18) 0%,transparent 70%); }
+  .auth-lang { position:absolute; top:18px; right:18px; }
+  .auth-card { width:100%; max-width:420px; background:var(--surface); border:1px solid var(--border); border-radius:24px; padding:40px 32px; animation:fadeUp .5s ease; }
+  @media(max-width:480px){ .auth-card{ padding:32px 20px; border-radius:20px; } }
+  .auth-logo { font-family:'DM Serif Display',serif; font-size:26px; color:var(--accent); margin-bottom:6px; }
+  .auth-subtitle { color:var(--muted); font-size:14px; margin-bottom:32px; }
+  .tab-row { display:flex; background:var(--surface2); border-radius:var(--radius-sm); padding:4px; margin-bottom:24px; }
+  .tab-btn { flex:1; padding:10px; border:none; background:transparent; color:var(--muted); font-family:'DM Sans',sans-serif; font-size:14px; font-weight:500; border-radius:7px; cursor:pointer; transition:all .2s; }
+  .tab-btn.active { background:var(--accent); color:#0e0e10; }
+  .form-group { margin-bottom:14px; }
+  label { display:block; font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; margin-bottom:7px; }
+  input[type="text"],input[type="email"],input[type="password"] { width:100%; padding:13px 14px; background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text); font-family:'DM Sans',sans-serif; font-size:16px; outline:none; transition:border-color .2s; -webkit-appearance:none; }
+  input:focus { border-color:var(--accent2); }
+  .btn-primary { width:100%; padding:14px; background:var(--accent); color:#0e0e10; border:none; border-radius:var(--radius-sm); font-family:'DM Sans',sans-serif; font-size:15px; font-weight:600; cursor:pointer; margin-top:6px; transition:opacity .2s,transform .1s; -webkit-appearance:none; }
+  .btn-primary:active { transform:scale(.97); opacity:.85; }
+  .error-msg { background:rgba(255,91,91,.12); border:1px solid rgba(255,91,91,.3); color:var(--danger); padding:10px 14px; border-radius:var(--radius-sm); font-size:13px; margin-bottom:14px; display:none; }
+
+  /* APP */
+  #app-page { display:none; min-height:100vh; }
+
+  /* Mobile nav */
+  .mobile-nav { display:none; position:fixed; top:0; left:0; right:0; height:var(--header-h); background:var(--surface); border-bottom:1px solid var(--border); align-items:center; justify-content:space-between; padding:0 16px; z-index:200; }
+  .mobile-nav-logo { font-family:'DM Serif Display',serif; font-size:18px; color:var(--accent); }
+  .hamburger { width:36px; height:36px; background:var(--surface2); border:1px solid var(--border); border-radius:8px; cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:16px; color:var(--text); }
+
+  /* Sidebar overlay */
+  .sidebar-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:149; }
+  .sidebar-overlay.open { display:block; }
+
+  /* Sidebar */
+  .sidebar { position:fixed; left:0; top:0; bottom:0; width:var(--sidebar-w); background:var(--surface); border-right:1px solid var(--border); display:flex; flex-direction:column; padding:24px 18px; z-index:150; transition:transform .3s ease; }
+  .sidebar-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:24px; }
+  .sidebar-logo { font-family:'DM Serif Display',serif; font-size:20px; color:var(--accent); }
+  .sidebar-right { display:flex; align-items:center; gap:8px; }
+  .sidebar-close { display:none; background:none; border:none; color:var(--muted); font-size:20px; cursor:pointer; padding:2px 6px; }
+  .user-info { display:flex; align-items:center; gap:12px; padding:12px; background:var(--surface2); border-radius:var(--radius-sm); margin-bottom:22px; }
+  .avatar { width:34px; height:34px; background:var(--accent); border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:14px; color:#0e0e10; flex-shrink:0; }
+  .user-name { font-size:13px; font-weight:600; }
+  .user-role { font-size:11px; color:var(--muted); }
+  .habits-list-sidebar { flex:1; overflow-y:auto; }
+  .sidebar-label { font-size:10px; font-weight:600; text-transform:uppercase; letter-spacing:.1em; color:var(--muted); padding:0 8px; margin-bottom:8px; }
+  .habit-sidebar-item { display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:var(--radius-sm); cursor:pointer; transition:background .15s; margin-bottom:2px; }
+  .habit-sidebar-item:hover { background:var(--surface2); }
+  .habit-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+  .habit-sidebar-name { font-size:13px; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .habit-sidebar-streak { font-size:11px; color:var(--accent); font-weight:600; }
+  .add-habit-btn { display:flex; align-items:center; gap:8px; padding:11px 12px; border:1px dashed var(--border); border-radius:var(--radius-sm); background:transparent; color:var(--muted); font-family:'DM Sans',sans-serif; font-size:13px; cursor:pointer; width:100%; margin-top:8px; transition:all .2s; }
+  .add-habit-btn:hover { border-color:var(--accent); color:var(--accent); }
+  .logout-btn { display:flex; align-items:center; gap:8px; padding:10px 12px; border:none; background:transparent; color:var(--muted); font-family:'DM Sans',sans-serif; font-size:13px; cursor:pointer; border-radius:var(--radius-sm); width:100%; margin-top:6px; transition:color .2s; }
+  .logout-btn:hover { color:var(--danger); }
+
+  /* Main */
+  .main-content { margin-left:var(--sidebar-w); padding:36px 40px; min-height:100vh; }
+  .page-header { margin-bottom:28px; }
+  .page-title { font-family:'DM Serif Display',serif; font-size:32px; letter-spacing:-.5px; margin-bottom:4px; }
+  .page-date { color:var(--muted); font-size:13px; }
+
+  /* Stats */
+  .stats-row { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:32px; }
+  .stat-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:18px 20px; }
+  .stat-label { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; margin-bottom:6px; }
+  .stat-value { font-family:'DM Serif Display',serif; font-size:30px; color:var(--accent); line-height:1; }
+  .stat-desc { font-size:11px; color:var(--muted); margin-top:3px; }
+
+  /* Section title */
+  .section-title { font-family:'DM Serif Display',serif; font-size:20px; margin-bottom:16px; display:flex; align-items:center; gap:8px; }
+  .today-grid { display:grid; gap:10px; margin-bottom:36px; }
+
+  /* Habit card */
+  .habit-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:16px 20px; display:flex; align-items:center; gap:14px; cursor:pointer; transition:border-color .2s,transform .15s; }
+  .habit-card:hover { transform:translateX(2px); }
+  .habit-card.done { border-color:rgba(200,240,96,.4); background:rgba(200,240,96,.04); }
+  .habit-check { width:26px; height:26px; border-radius:7px; border:2px solid var(--border); display:flex; align-items:center; justify-content:center; flex-shrink:0; transition:all .2s; font-size:13px; }
+  .habit-card.done .habit-check { background:var(--accent); border-color:var(--accent); color:#0e0e10; }
+  .habit-card-info { flex:1; min-width:0; }
+  .habit-card-name { font-size:15px; font-weight:500; margin-bottom:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .habit-card-meta { font-size:11px; color:var(--muted); display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .streak-badge { display:flex; align-items:center; gap:3px; color:var(--accent); font-weight:600; }
+  .habit-card-chart { width:72px; height:36px; flex-shrink:0; display:flex; align-items:flex-end; gap:2px; overflow:hidden; border-radius:4px; }
+  .delete-btn { width:28px; height:28px; border-radius:7px; border:1px solid var(--border); background:var(--surface2); color:var(--muted); cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:12px; transition:all .15s; flex-shrink:0; opacity:0; }
+  .habit-card:hover .delete-btn { opacity:1; }
+  .delete-btn:hover { color:var(--danger); border-color:var(--danger); }
+
+  /* Charts */
+  .charts-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:16px; margin-bottom:40px; }
+  .chart-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:20px; }
+  .chart-card-header { display:flex; align-items:center; gap:10px; margin-bottom:16px; }
+  .chart-card-title { font-size:14px; font-weight:600; }
+  .chart-card-sub { font-size:11px; color:var(--muted); margin-left:auto; }
+  .chart-container { height:150px; position:relative; }
+
+  /* Empty */
+  .empty-state { text-align:center; padding:48px 20px; color:var(--muted); }
+  .empty-icon { font-size:44px; margin-bottom:14px; }
+  .empty-title { font-size:17px; font-weight:500; margin-bottom:6px; color:var(--text); }
+  .empty-desc { font-size:13px; line-height:1.6; }
+
+  /* Modal */
+  .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.65); backdrop-filter:blur(6px); display:flex; align-items:flex-end; justify-content:center; z-index:300; opacity:0; pointer-events:none; transition:opacity .2s; }
+  .modal-overlay.open { opacity:1; pointer-events:all; }
+  .modal { background:var(--surface); border:1px solid var(--border); border-radius:20px 20px 0 0; padding:24px 24px 36px; width:100%; max-width:480px; transform:translateY(30px); transition:transform .25s ease; max-height:90vh; overflow-y:auto; }
+  .modal-overlay.open .modal { transform:translateY(0); }
+  .modal-handle { width:36px; height:4px; background:var(--border); border-radius:2px; margin:0 auto 18px; }
+  .modal-title { font-family:'DM Serif Display',serif; font-size:20px; margin-bottom:18px; }
+  .color-picker-row { display:flex; gap:10px; margin-top:8px; flex-wrap:wrap; }
+  .color-swatch { width:30px; height:30px; border-radius:50%; cursor:pointer; border:3px solid transparent; transition:transform .15s,border-color .15s; }
+  .color-swatch:hover { transform:scale(1.15); }
+  .color-swatch.selected { border-color:white; transform:scale(1.15); }
+  .modal-actions { display:flex; gap:10px; margin-top:20px; }
+  .btn-secondary { flex:1; padding:13px; background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius-sm); color:var(--text); font-family:'DM Sans',sans-serif; font-size:14px; cursor:pointer; transition:background .15s; }
+  .btn-secondary:hover { background:var(--border); }
+  .btn-primary-modal { flex:1; padding:13px; background:var(--accent); color:#0e0e10; border:none; border-radius:var(--radius-sm); font-family:'DM Sans',sans-serif; font-size:14px; font-weight:600; cursor:pointer; }
+  .btn-primary-modal:active { opacity:.8; }
+
+  /* FAB */
+  .fab { display:none; position:fixed; bottom:24px; right:20px; width:56px; height:56px; border-radius:50%; background:var(--accent); color:#0e0e10; border:none; font-size:28px; font-weight:300; cursor:pointer; z-index:100; box-shadow:0 4px 20px rgba(200,240,96,.35); align-items:center; justify-content:center; transition:transform .2s; }
+  .fab:active { transform:scale(.92); }
+
+  @keyframes fadeUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+  .fade-in { animation:fadeUp .4s ease both; }
+  ::-webkit-scrollbar { width:3px; }
+  ::-webkit-scrollbar-thumb { background:var(--border); border-radius:2px; }
+
+  /* RESPONSIVE */
+  @media(max-width:768px){
+    .sidebar { transform:translateX(-100%); }
+    .sidebar.open { transform:translateX(0); }
+    .sidebar-close { display:block; }
+    .mobile-nav { display:flex; }
+    .main-content { margin-left:0; padding:76px 16px 100px; }
+    .page-title { font-size:24px; }
+    .stats-row { gap:8px; }
+    .stat-card { padding:14px 12px; }
+    .stat-value { font-size:24px; }
+    .stat-label { font-size:10px; }
+    .habit-card { padding:14px; gap:10px; }
+    .habit-card-chart { display:none; }
+    .delete-btn { opacity:1; }
+    .charts-grid { grid-template-columns:1fr; }
+    .fab { display:flex; }
+  }
+  @media(max-width:400px){
+    .stats-row { grid-template-columns:1fr 1fr; }
+    .stat-card:last-child { grid-column:1/-1; }
+  }
+</style>
+</head>
+<body>
+
+<!-- AUTH -->
+<div id="auth-page">
+  <div class="auth-lang">
+    <div class="lang-row">
+      <button class="lang-btn" onclick="setLang('uz')">UZ</button>
+      <button class="lang-btn" onclick="setLang('en')">EN</button>
+    </div>
+  </div>
+  <div class="auth-card">
+    <div class="auth-logo">HabitFlow ✦</div>
+    <div class="auth-subtitle" id="auth-sub"></div>
+    <div class="tab-row">
+      <button class="tab-btn active" id="tab-login" onclick="switchTab('login')"></button>
+      <button class="tab-btn" id="tab-register" onclick="switchTab('register')"></button>
+    </div>
+    <div id="error-msg" class="error-msg"></div>
+    <div id="login-form">
+      <div class="form-group"><label id="lbl-email-l"></label><input type="email" id="login-email" autocomplete="email" /></div>
+      <div class="form-group"><label id="lbl-pass-l"></label><input type="password" id="login-pass" autocomplete="current-password" /></div>
+      <button class="btn-primary" id="btn-login" onclick="login()"></button>
+    </div>
+    <div id="register-form" style="display:none">
+      <div class="form-group"><label id="lbl-name"></label><input type="text" id="reg-name" autocomplete="name" /></div>
+      <div class="form-group"><label id="lbl-email-r"></label><input type="email" id="reg-email" autocomplete="email" /></div>
+      <div class="form-group"><label id="lbl-pass-r"></label><input type="password" id="reg-pass" autocomplete="new-password" /></div>
+      <button class="btn-primary" id="btn-register" onclick="register()"></button>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app-page">
+  <div class="mobile-nav">
+    <div class="mobile-nav-logo">HabitFlow ✦</div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <div class="lang-row">
+        <button class="lang-btn" onclick="setLang('uz')">UZ</button>
+        <button class="lang-btn" onclick="setLang('en')">EN</button>
+      </div>
+      <button class="hamburger" onclick="toggleSidebar()">☰</button>
+    </div>
+  </div>
+
+  <div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
+
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-top">
+      <div class="sidebar-logo">HabitFlow ✦</div>
+      <div class="sidebar-right">
+        <div class="lang-row">
+          <button class="lang-btn" onclick="setLang('uz')">UZ</button>
+          <button class="lang-btn" onclick="setLang('en')">EN</button>
+        </div>
+        <button class="sidebar-close" onclick="closeSidebar()">✕</button>
+      </div>
+    </div>
+    <div class="user-info">
+      <div class="avatar" id="sidebar-avatar">A</div>
+      <div>
+        <div class="user-name" id="sidebar-name">—</div>
+        <div class="user-role" id="sidebar-role"></div>
+      </div>
+    </div>
+    <div class="sidebar-label" id="lbl-my-habits"></div>
+    <div class="habits-list-sidebar" id="sidebar-habits"></div>
+    <button class="add-habit-btn" id="btn-add-sidebar" onclick="openAddModal();closeSidebar()">
+      <span>＋</span><span id="lbl-add-btn"></span>
+    </button>
+    <button class="logout-btn" onclick="logout()">
+      <span>→</span><span id="lbl-logout"></span>
+    </button>
+  </div>
+
+  <div class="main-content">
+    <div class="page-header fade-in">
+      <div class="page-title" id="greeting">—</div>
+      <div class="page-date" id="today-date"></div>
+    </div>
+    <div class="stats-row fade-in">
+      <div class="stat-card">
+        <div class="stat-label" id="stat-lbl-done"></div>
+        <div class="stat-value" id="stat-done">0</div>
+        <div class="stat-desc" id="stat-total"></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label" id="stat-lbl-streak"></div>
+        <div class="stat-value" id="stat-streak">0</div>
+        <div class="stat-desc" id="stat-lbl-days"></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label" id="stat-lbl-week"></div>
+        <div class="stat-value" id="stat-week">0%</div>
+        <div class="stat-desc" id="stat-lbl-rate"></div>
+      </div>
+    </div>
+    <div class="section-title fade-in">📋 <span id="lbl-today-habits"></span></div>
+    <div class="today-grid fade-in" id="today-habits"></div>
+    <div class="section-title fade-in" id="charts-title" style="display:none">📈 <span id="lbl-last7"></span></div>
+    <div class="charts-grid fade-in" id="charts-grid"></div>
+  </div>
+
+  <button class="fab" onclick="openAddModal()">+</button>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="add-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="modal-title"></div>
+    <div class="form-group">
+      <label id="modal-lbl-name"></label>
+      <input type="text" id="habit-name-input" />
+    </div>
+    <div class="form-group">
+      <label id="modal-lbl-color"></label>
+      <div class="color-picker-row" id="color-picker"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" id="modal-cancel" onclick="closeAddModal()"></button>
+      <button class="btn-primary-modal" id="modal-add" onclick="addHabit()"></button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══ TRANSLATIONS ══
+const T = {
+  uz: {
+    authSub: "Kunlik odatlaringizni kuzating",
+    tabLogin: "Kirish", tabRegister: "Ro'yxatdan o'tish",
+    lblEmail: "Email", lblPass: "Parol", lblName: "Ism",
+    phEmail: "email@example.com", phPass: "••••••••",
+    phName: "Ismingiz", phPassNew: "Kamida 6 ta belgi",
+    btnLogin: "Kirish →", btnRegister: "Akkaunt yaratish →",
+    errFill: "Barcha maydonlarni to'ldiring",
+    errEmail: "Bu email topilmadi",
+    errPass: "Parol noto'g'ri",
+    errShort: "Parol kamida 6 ta belgi bo'lishi kerak",
+    errExists: "Bu email allaqachon ro'yxatdan o'tgan",
+    greetMorning: "Xayrli tong", greetDay: "Xayrli kun", greetEvening: "Xayrli kech",
+    role: "Habit Tracker",
+    myHabits: "Odatlarim",
+    addBtn: "Yangi odat qo'shish",
+    logout: "Chiqish",
+    statDone: "Bugun bajarildi", statStreak: "Eng uzun streak",
+    statWeek: "Bu hafta", statDays: "kun ketma-ket", statRate: "bajarish foizi",
+    todayHabits: "Bugungi odatlar", last7: "So'nggi 7 kun",
+    noHabit: "Hali odat yo'q",
+    emptyTitle: "Hali odat qo'shilmagan",
+    emptyDesc: "Pastdagi + tugmani bosib\nbirinchi odatingizni qo'shing!",
+    streakLabel: "kun streak", noStreak: "Hali streak yo'q",
+    times: "marta bajarilgan", of: "ta odatdan",
+    doneTip: "✓ Bajarildi", notDoneTip: "✗ Bajarilmadi",
+    delConfirm: "Bu odatni o'chirishni xohlaysizmi?",
+    habitReq: "Odat nomini kiriting",
+    modalTitle: "Yangi odat", modalName: "Odat nomi",
+    modalColor: "Rang tanlang", modalCancel: "Bekor", modalAdd: "Qo'shish",
+    days: ['Ya','Du','Se','Ch','Pa','Sh','Ya'],
+    locale: 'uz-UZ',
+  },
+  en: {
+    authSub: "Track your daily habits",
+    tabLogin: "Login", tabRegister: "Register",
+    lblEmail: "Email", lblPass: "Password", lblName: "Full Name",
+    phEmail: "email@example.com", phPass: "••••••••",
+    phName: "Your name", phPassNew: "At least 6 characters",
+    btnLogin: "Login →", btnRegister: "Create Account →",
+    errFill: "Please fill all fields",
+    errEmail: "Email not found",
+    errPass: "Wrong password",
+    errShort: "Password must be at least 6 characters",
+    errExists: "This email is already registered",
+    greetMorning: "Good morning", greetDay: "Good afternoon", greetEvening: "Good evening",
+    role: "Habit Tracker",
+    myHabits: "My Habits",
+    addBtn: "Add new habit",
+    logout: "Log out",
+    statDone: "Done today", statStreak: "Best streak",
+    statWeek: "This week", statDays: "days in a row", statRate: "completion rate",
+    todayHabits: "Today's habits", last7: "Last 7 days",
+    noHabit: "No habits yet",
+    emptyTitle: "No habits added yet",
+    emptyDesc: "Tap the + button below\nto add your first habit!",
+    streakLabel: "day streak", noStreak: "No streak yet",
+    times: "times done", of: "habits total",
+    doneTip: "✓ Done", notDoneTip: "✗ Not done",
+    delConfirm: "Delete this habit?",
+    habitReq: "Enter habit name",
+    modalTitle: "New habit", modalName: "Habit name",
+    modalColor: "Choose color", modalCancel: "Cancel", modalAdd: "Add",
+    days: ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],
+    locale: 'en-US',
+  }
+};
+
+let lang = localStorage.getItem('hf_lang') || 'uz';
+function s(k) { return T[lang][k]; }
+
+function setLang(l) {
+  lang = l;
+  localStorage.setItem('hf_lang', l);
+  applyLang();
+  if (currentUser) renderAll();
+}
+
+function applyLang() {
+  // lang buttons
+  document.querySelectorAll('.lang-btn').forEach(b => {
+    b.classList.toggle('active', b.textContent.toLowerCase() === lang);
+  });
+  // Auth
+  setTxt('auth-sub', s('authSub'));
+  setTxt('tab-login', s('tabLogin'));
+  setTxt('tab-register', s('tabRegister'));
+  setTxt('lbl-email-l', s('lblEmail')); setTxt('lbl-email-r', s('lblEmail'));
+  setTxt('lbl-pass-l', s('lblPass')); setTxt('lbl-pass-r', s('lblPass'));
+  setTxt('lbl-name', s('lblName'));
+  setPH('login-email', s('phEmail')); setPH('reg-email', s('phEmail'));
+  setPH('login-pass', s('phPass')); setPH('reg-pass', s('phPassNew'));
+  setPH('reg-name', s('phName'));
+  setTxt('btn-login', s('btnLogin')); setTxt('btn-register', s('btnRegister'));
+  // App
+  setTxt('sidebar-role', s('role'));
+  setTxt('lbl-my-habits', s('myHabits'));
+  setTxt('lbl-add-btn', s('addBtn'));
+  setTxt('lbl-logout', s('logout'));
+  setTxt('stat-lbl-done', s('statDone')); setTxt('stat-lbl-streak', s('statStreak'));
+  setTxt('stat-lbl-week', s('statWeek')); setTxt('stat-lbl-days', s('statDays'));
+  setTxt('stat-lbl-rate', s('statRate'));
+  setTxt('lbl-today-habits', s('todayHabits')); setTxt('lbl-last7', s('last7'));
+  // Modal
+  setTxt('modal-title', s('modalTitle')); setTxt('modal-lbl-name', s('modalName'));
+  setTxt('modal-lbl-color', s('modalColor')); setTxt('modal-cancel', s('modalCancel'));
+  setTxt('modal-add', s('modalAdd'));
+  setPH('habit-name-input', lang === 'uz' ? "Masalan: Kitob o'qish" : "E.g: Read a book");
+}
+function setTxt(id, val) { const el = document.getElementById(id); if(el) el.textContent = val; }
+function setPH(id, val) { const el = document.getElementById(id); if(el) el.placeholder = val; }
+
+// ══ DATA ══
+const COLORS = ['#c8f060','#5b6af8','#f06060','#f0c860','#60c8f0','#c860f0','#60f0c8','#f08060'];
+let selectedColor = COLORS[0];
+let currentUser = null;
+let charts = {};
+
+function getUsers() { return JSON.parse(localStorage.getItem('hf_users') || '{}'); }
+function saveUsers(u) { localStorage.setItem('hf_users', JSON.stringify(u)); }
+function getUserData() {
+  const all = JSON.parse(localStorage.getItem('hf_data') || '{}');
+  return all[currentUser] || { habits: [] };
+}
+function saveUserData(data) {
+  const all = JSON.parse(localStorage.getItem('hf_data') || '{}');
+  all[currentUser] = data;
+  localStorage.setItem('hf_data', JSON.stringify(all));
+}
+function todayKey() { return new Date().toISOString().split('T')[0]; }
+
+// ══ AUTH ══
+function switchTab(tab) {
+  document.getElementById('tab-login').classList.toggle('active', tab==='login');
+  document.getElementById('tab-register').classList.toggle('active', tab==='register');
+  document.getElementById('login-form').style.display = tab==='login' ? 'block' : 'none';
+  document.getElementById('register-form').style.display = tab==='register' ? 'block' : 'none';
+  showError('');
+}
+
+function showError(msg) {
+  const el = document.getElementById('error-msg');
+  el.textContent = msg; el.style.display = msg ? 'block' : 'none';
+}
+
+// KEY FIX: normalize email to lowercase + trim
+function norm(email) { return (email || '').trim().toLowerCase(); }
+
+function login() {
+  const email = norm(document.getElementById('login-email').value);
+  const pass = document.getElementById('login-pass').value;
+  if (!email || !pass) { showError(s('errFill')); return; }
+  const users = getUsers();
+  if (!users[email]) { showError(s('errEmail')); return; }
+  if (users[email].password !== pass) { showError(s('errPass')); return; }
+  currentUser = email;
+  localStorage.setItem('hf_session', email);
+  showApp(users[email].name);
+}
+
+function register() {
+  const name = document.getElementById('reg-name').value.trim();
+  const email = norm(document.getElementById('reg-email').value);
+  const pass = document.getElementById('reg-pass').value;
+  if (!name || !email || !pass) { showError(s('errFill')); return; }
+  if (pass.length < 6) { showError(s('errShort')); return; }
+  const users = getUsers();
+  if (users[email]) { showError(s('errExists')); return; }
+  users[email] = { name, password: pass };
+  saveUsers(users);
+  currentUser = email;
+  localStorage.setItem('hf_session', email);
+  showApp(name);
+}
+
+function logout() {
+  currentUser = null;
+  localStorage.removeItem('hf_session');
+  Object.values(charts).forEach(c => c.destroy()); charts = {};
+  document.getElementById('app-page').style.display = 'none';
+  document.getElementById('auth-page').style.display = 'flex';
+  closeSidebar();
+}
+
+// ══ APP ══
+function showApp(name) {
+  document.getElementById('auth-page').style.display = 'none';
+  document.getElementById('app-page').style.display = 'block';
+  const h = new Date().getHours();
+  const greet = h < 12 ? s('greetMorning') : h < 17 ? s('greetDay') : s('greetEvening');
+  setTxt('greeting', `${greet}, ${name} 👋`);
+  setTxt('today-date', new Date().toLocaleDateString(s('locale'), { weekday:'long', year:'numeric', month:'long', day:'numeric' }));
+  setTxt('sidebar-name', name);
+  setTxt('sidebar-avatar', name[0].toUpperCase());
+  document.getElementById('sidebar-avatar').textContent = name[0].toUpperCase();
+  applyLang();
+  renderAll();
+}
+
+function renderAll() {
+  renderSidebar();
+  renderTodayHabits();
+  renderStats();
+  renderCharts();
+}
+
+function renderSidebar() {
+  const data = getUserData();
+  const container = document.getElementById('sidebar-habits');
+  container.innerHTML = '';
+  if (!data.habits.length) {
+    container.innerHTML = `<div style="color:var(--muted);font-size:13px;padding:8px 12px">${s('noHabit')}</div>`;
+    return;
+  }
+  data.habits.forEach(h => {
+    const streak = calcStreak(h);
+    const div = document.createElement('div');
+    div.className = 'habit-sidebar-item';
+    div.innerHTML = `
+      <div class="habit-dot" style="background:${h.color}"></div>
+      <span class="habit-sidebar-name">${h.name}</span>
+      <span class="habit-sidebar-streak">${streak > 0 ? streak+'🔥' : ''}</span>`;
+    container.appendChild(div);
+  });
+}
+
+function renderTodayHabits() {
+  const data = getUserData();
+  const today = todayKey();
+  const container = document.getElementById('today-habits');
+  container.innerHTML = '';
+  if (!data.habits.length) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">🌱</div>
+        <div class="empty-title">${s('emptyTitle')}</div>
+        <div class="empty-desc">${s('emptyDesc').replace('\n','<br>')}</div>
+      </div>`;
+    return;
+  }
+  data.habits.forEach((h, idx) => {
+    const done = (h.log||[]).includes(today);
+    const streak = calcStreak(h);
+    const card = document.createElement('div');
+    card.className = `habit-card ${done?'done':''}`;
+    card.onclick = e => { if (!e.target.closest('.delete-btn')) toggleHabit(idx); };
+    card.innerHTML = `
+      <div class="habit-check">${done?'✓':''}</div>
+      <div style="width:9px;height:9px;border-radius:50%;background:${h.color};flex-shrink:0"></div>
+      <div class="habit-card-info">
+        <div class="habit-card-name">${h.name}</div>
+        <div class="habit-card-meta">
+          <span class="streak-badge">${streak>0?'🔥 '+streak+' '+s('streakLabel'):s('noStreak')}</span>
+          <span>${(h.log||[]).length} ${s('times')}</span>
+        </div>
+      </div>
+      <div class="habit-card-chart" id="mini-${idx}"></div>
+      <button class="delete-btn" onclick="deleteHabit(${idx})">✕</button>`;
+    container.appendChild(card);
+    // Pure CSS mini bar chart — no canvas needed
+    const miniEl = document.getElementById(`mini-${idx}`);
+    if (miniEl) {
+      const l7 = getLast7(h);
+      miniEl.innerHTML = l7.values.map(v =>
+        `<div style="flex:1;background:${v ? h.color+'bb' : 'rgba(255,255,255,0.07)'};height:${v ? 100 : 25}%;border-radius:2px;transition:height .3s"></div>`
+      ).join('');
+    }
+  });
+}
+
+function renderStats() {
+  const data = getUserData();
+  const today = todayKey();
+  const total = data.habits.length;
+  const done = data.habits.filter(h=>(h.log||[]).includes(today)).length;
+  setTxt('stat-done', done);
+  setTxt('stat-total', `${total} ${s('of')}`);
+  setTxt('stat-streak', Math.max(0,...data.habits.map(h=>calcStreak(h))));
+  setTxt('stat-lbl-days', s('statDays'));
+  setTxt('stat-lbl-rate', s('statRate'));
+  const l7k = getLast7Keys();
+  let possible = total*7, achieved = 0;
+  data.habits.forEach(h => l7k.forEach(k=>{ if((h.log||[]).includes(k)) achieved++; }));
+  setTxt('stat-week', (possible>0?Math.round(achieved/possible*100):0)+'%');
+}
+
+function renderCharts() {
+  const data = getUserData();
+  const container = document.getElementById('charts-grid');
+  const title = document.getElementById('charts-title');
+  Object.values(charts).forEach(c=>c.destroy()); charts={};
+  container.innerHTML = '';
+  if (!data.habits.length) { title.style.display='none'; return; }
+  title.style.display = 'flex';
+  setTxt('lbl-last7', s('last7'));
+  data.habits.forEach((h, idx) => {
+    const l7 = getLast7(h);
+    const card = document.createElement('div');
+    card.className = 'chart-card fade-in';
+    card.innerHTML = `
+      <div class="chart-card-header">
+        <div style="width:9px;height:9px;border-radius:50%;background:${h.color}"></div>
+        <div class="chart-card-title">${h.name}</div>
+        <div class="chart-card-sub">${(h.log||[]).length} ${s('times')}</div>
+      </div>
+      <div class="chart-container"><canvas id="chart-${idx}"></canvas></div>`;
+    container.appendChild(card);
+    setTimeout(() => {
+      const ctx = document.getElementById(`chart-${idx}`);
+      if (!ctx) return;
+      charts[idx] = new Chart(ctx, {
+        type:'line',
+        data:{ labels:l7.labels, datasets:[{ data:l7.values, borderColor:h.color, backgroundColor:h.color+'22', pointBackgroundColor:l7.values.map(v=>v?h.color:'transparent'), pointBorderColor:l7.values.map(v=>v?h.color:'rgba(255,255,255,0.15)'), pointRadius:5, pointHoverRadius:7, borderWidth:2, tension:.4, fill:true }] },
+        options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label:ctx=>ctx.raw?s('doneTip'):s('notDoneTip') } } }, scales:{ x:{grid:{color:'rgba(255,255,255,0.05)'},ticks:{color:'#6b6b7a',font:{size:11}}}, y:{display:false,min:-0.1,max:1.1} } }
+      });
+    }, 100);
+  });
+}
+
+// ══ HABIT OPS ══
+function toggleHabit(idx) {
+  const data = getUserData(); const today = todayKey();
+  data.habits[idx].log = data.habits[idx].log||[];
+  const pos = data.habits[idx].log.indexOf(today);
+  if (pos===-1) data.habits[idx].log.push(today);
+  else data.habits[idx].log.splice(pos,1);
+  saveUserData(data); renderAll();
+}
+function deleteHabit(idx) {
+  if (!confirm(s('delConfirm'))) return;
+  const data = getUserData(); data.habits.splice(idx,1);
+  saveUserData(data); renderAll();
+}
+function addHabit() {
+  const name = document.getElementById('habit-name-input').value.trim();
+  if (!name) { alert(s('habitReq')); return; }
+  const data = getUserData();
+  data.habits.push({ name, color:selectedColor, log:[] });
+  saveUserData(data); closeAddModal();
+  document.getElementById('habit-name-input').value = '';
+  renderAll();
+}
+
+// ══ MODAL ══
+function openAddModal() {
+  buildColorPicker();
+  document.getElementById('add-modal').classList.add('open');
+  setTimeout(()=>document.getElementById('habit-name-input').focus(), 300);
+}
+function closeAddModal() { document.getElementById('add-modal').classList.remove('open'); }
+document.getElementById('add-modal').addEventListener('click', e=>{ if(e.target===document.getElementById('add-modal')) closeAddModal(); });
+function buildColorPicker() {
+  const row = document.getElementById('color-picker'); row.innerHTML=''; selectedColor=COLORS[0];
+  COLORS.forEach(c=>{
+    const sw = document.createElement('div');
+    sw.className = 'color-swatch'+(c===selectedColor?' selected':'');
+    sw.style.background = c;
+    sw.onclick = ()=>{ document.querySelectorAll('.color-swatch').forEach(s=>s.classList.remove('selected')); sw.classList.add('selected'); selectedColor=c; };
+    row.appendChild(sw);
+  });
+}
+
+// ══ SIDEBAR MOBILE ══
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sidebar-overlay').classList.toggle('open');
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebar-overlay').classList.remove('open');
+}
+
+// ══ HELPERS ══
+function getLast7Keys() {
+  const keys=[];
+  for(let i=6;i>=0;i--){ const d=new Date(); d.setDate(d.getDate()-i); keys.push(d.toISOString().split('T')[0]); }
+  return keys;
+}
+function getLast7(habit) {
+  const keys = getLast7Keys();
+  const labels = keys.map(k=>s('days')[new Date(k).getDay()]);
+  const values = keys.map(k=>(habit.log||[]).includes(k)?1:0);
+  return {labels,values};
+}
+function calcStreak(habit) {
+  const log=habit.log||[]; let streak=0; const d=new Date();
+  while(true){ const key=d.toISOString().split('T')[0]; if(log.includes(key)){streak++;d.setDate(d.getDate()-1);}else break; }
+  return streak;
+}
+
+// ══ INIT ══
+window.addEventListener('keydown', e=>{
+  if(e.key==='Enter' && document.getElementById('add-modal').classList.contains('open')) addHabit();
+  if(e.key==='Escape'){ closeAddModal(); closeSidebar(); }
+});
+
+applyLang();
+
+const session = localStorage.getItem('hf_session');
+if(session){ const users=getUsers(); if(users[session]){ currentUser=session; showApp(users[session].name); } }
+</script>
+</body>
+</html>
